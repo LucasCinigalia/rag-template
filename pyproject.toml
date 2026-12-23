@@ -7,10 +7,12 @@ requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
     "anthropic>=2.12.0",
+    "asyncpg>=0.32.0",
     "fastapi>=0.165.0",
     "openai>=3.57.0",
     "pydantic-settings>=2.16.3",
     "redis>=8.2.1",
+    "sqlalchemy[asyncio]>=2.1.10",
     "structlog>=26.1.0",
     "tenacity>=9.2.1",
     "uvicorn[standard]>=0.54.0",
@@ -87,7 +89,7 @@ pythonpath = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
 markers = [
-    "integration: precisa de serviço externo real (ex.: Redis); pulado se indisponível",
+    "integration: precisa de serviço externo real (Redis, Postgres); pulado se indisponível",
 ]
 # Testes `async def` rodam no event loop automaticamente, sem precisar de marcador.
 asyncio_mode = "auto"

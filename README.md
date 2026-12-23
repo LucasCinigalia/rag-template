@@ -100,7 +100,7 @@ Todas as opções, comentadas: [`.env.example`](.env.example).
 | Método | Rota | Descrição |
 |---|---|---|
 | `GET` | `/health` | Liveness: o processo responde |
-| `GET` | `/health/ready` | Readiness: `ok`, ou `degraded` (200) com o cache fora |
+| `GET` | `/health/ready` | Readiness: `ok`; `degraded` (200) com o cache fora; `unavailable` (**503**) com o banco fora |
 | `POST` | `/v1/chat` | Resposta completa (JSON) |
 | `POST` | `/v1/chat/stream` | Resposta aos poucos via SSE: eventos `delta`*, depois `done` ou `error` |
 
@@ -185,7 +185,7 @@ Para adicionar endpoints, provedores, ferramentas e dependências: **[como adapt
 ```bash
 make check     # lint + mypy strict + testes (o mesmo que o CI)
 make cov       # testes com cobertura (mínimo 95%)
-make up        # Redis local para os testes de integração e para CACHE/RATE_LIMIT com redis
+make up        # Postgres e Redis locais: `make dev`, testes de integração e CACHE/RATE_LIMIT com redis
 make format    # corrige e formata
 make help      # todos os comandos
 ```

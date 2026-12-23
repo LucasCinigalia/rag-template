@@ -58,6 +58,21 @@ class Cache(Protocol):
     async def aclose(self) -> None: ...
 
 
+class Database(Protocol):
+    """O banco de dados visto pela aplicação: está de pé? Pode encerrar?
+
+    Leitura e escrita ficam nos ports de cada repositório; aqui, só o ciclo de vida.
+    """
+
+    async def ping(self) -> bool:
+        """O banco responde a uma consulta? Nunca levanta: indisponível é ``False``."""
+        ...
+
+    async def aclose(self) -> None:
+        """Fecha as conexões do pool. Chamado no shutdown da aplicação."""
+        ...
+
+
 class RateLimiter(Protocol):
     """Conta requisições por chave (ex.: cliente) numa janela de tempo e decide se passam."""
 

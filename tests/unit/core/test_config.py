@@ -196,3 +196,43 @@ def test_prices_can_be_overridden_as_json(monkeypatch: pytest.MonkeyPatch) -> No
 
     assert set(prices) == {"gpt-6-luna"}  # substitui a tabela padrão por inteiro
     assert str(prices["gpt-6-luna"].standard.output) == "6"
+
+
+# --- Banco de dados ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("scheme", ["postgres", "postgresql", "postgresql+asyncpg"])
+def test_database_url_always_uses_the_async_driver(
+    monkeypatch: pytest.MonkeyPatch, scheme: str
+) -> None:
+    monkeypatch.setenv("DATABASE__URL", f"{scheme}://user:secret@db:5432/rag")
+
+    url = make_settings().database.url
+
+    assert url.get_secret_value() == "postgresql+asyncpg://user:secret@db:5432/rag"
+
+
+@pytest.mark.parametrize("url", ["", "localhost:5432/rag", "mysql://user:secret@db/rag"])
+def test_rejects_urls_that_are_not_postgres(monkeypatch: pytest.MonkeyPatch, url: str) -> None:
+    monkeypatch.setenv("DATABASE__URL", url)
+
+    with pytest.raises(ValidationError, match="DATABASE__URL") as error:
+        make_settings()
+
+    assert "secret" not in str(error.value)
+
+
+def test_database_password_is_not_in_the_repr(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE__URL", "postgresql://user:secret@db:5432/rag")
+
+    assert "secret" not in repr(make_settings())
+
+
+def test_validation_errors_do_not_leak_api_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM__OPENAI_API_KEY", "sk-secret")
+    monkeypatch.setenv("LLM__DEFAULT_PROVIDER", "anthropic")  # sem a chave da Anthropic
+
+    with pytest.raises(ValidationError, match="ANTHROPIC_API_KEY") as error:
+        make_settings()
+
+    assert "sk-secret" not in str(error.value)

@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.infra.llm.fake import FakeLLMProvider
 from app.main import create_app
+from fake_database import FakeDatabase
 
 LogReader = Callable[[], list[dict[str, Any]]]
 
@@ -42,8 +43,13 @@ def fake_llm() -> FakeLLMProvider:
 
 
 @pytest.fixture
-def app(settings: Settings, fake_llm: FakeLLMProvider) -> FastAPI:
-    return create_app(settings, llm_provider=fake_llm)
+def database() -> FakeDatabase:
+    return FakeDatabase()
+
+
+@pytest.fixture
+def app(settings: Settings, fake_llm: FakeLLMProvider, database: FakeDatabase) -> FastAPI:
+    return create_app(settings, llm_provider=fake_llm, database=database)
 
 
 @pytest.fixture

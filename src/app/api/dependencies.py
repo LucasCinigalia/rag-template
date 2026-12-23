@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from app.core.config import Settings
-from app.domain.ports import Cache, LLMProvider
+from app.domain.ports import Cache, Database, LLMProvider
 from app.services.chat import ChatService
 
 
@@ -43,3 +43,11 @@ def get_cache(request: Request) -> Cache | None:
 
 
 CacheDep = Annotated[Cache | None, Depends(get_cache)]
+
+
+def get_database(request: Request) -> Database:
+    database: Database = request.app.state.database
+    return database
+
+
+DatabaseDep = Annotated[Database, Depends(get_database)]

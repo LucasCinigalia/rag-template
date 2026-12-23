@@ -1,6 +1,6 @@
-# Stack local "parecida com produção": API (imagem do Dockerfile) + Redis.
-#   make up      → só o Redis (para `make dev` e os testes de integração)
-#   make stack   → build da imagem + API + Redis  (http://localhost:8000)
+# Stack local "parecida com produção": API (imagem do Dockerfile) + Postgres + Redis.
+#   make up      → só Postgres e Redis (para `make dev` e os testes de integração)
+#   make stack   → build da imagem + API + Postgres + Redis  (http://localhost:8000)
 #   make down    → derruba tudo
 #
 # Configuração da API: variáveis do `.env` (se existir) + os valores abaixo.
@@ -18,11 +18,14 @@ services:
       # Fixos aqui de propósito: o `.env` aponta para localhost, que não vale no container.
       CACHE__REDIS_URL: redis://redis:6379/0
       RATE_LIMIT__REDIS_URL: redis://redis:6379/0
+      DATABASE__URL: postgresql+asyncpg://rag:rag@postgres:5432/rag
       # Padrões da stack; podem ser trocados no `.env` ou no shell.
       ENVIRONMENT: ${ENVIRONMENT:-production}
       CACHE__BACKEND: ${CACHE__BACKEND:-redis}
       RATE_LIMIT__BACKEND: ${RATE_LIMIT__BACKEND:-redis}
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
     # Endurecimento: sistema de arquivos só-leitura e sem ganho de privilégios (setuid).
@@ -30,6 +33,27 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
+
+  postgres:
+    # Postgres oficial com a extensão pgvector já compilada (falta só o CREATE EXTENSION).
+    image: pgvector/pgvector:0.8.4-pg18
+    ports:
+      # Só nesta máquina: a senha abaixo é de desenvolvimento.
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag
+      POSTGRES_DB: rag
+    volumes:
+      # A partir do Postgres 18, o volume é o diretório pai (os dados ficam em 18/docker).
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # Via TCP (-h): durante a inicialização, o Postgres temporário só atende no socket local,
+      # e o check sem -h diria "pronto" cedo demais.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "rag", "-d", "rag"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   redis:
     image: redis:7-alpine
@@ -43,3 +67,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+
+volumes:
+  # Sobrevive ao `make down`; para começar do zero: docker compose down --volumes
+  postgres-data:

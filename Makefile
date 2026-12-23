@@ -12,10 +12,10 @@ install: ## Instala dependências e os hooks do pre-commit
 dev: ## Sobe a API com auto-reload em http://localhost:8000 (docs em /docs)
 	uv run uvicorn app.main:create_app --factory --reload --no-access-log
 
-up: ## Sobe só o Redis (para `make dev` e testes de integração)
-	docker compose up -d --wait redis
+up: ## Sobe só Postgres e Redis (para `make dev` e testes de integração)
+	docker compose up -d --wait postgres redis
 
-stack: ## Build da imagem e sobe API + Redis em http://localhost:8000
+stack: ## Build da imagem e sobe API + Postgres + Redis em http://localhost:8000
 	docker compose up -d --build --wait
 
 image: ## Build da imagem de produção (rag-template:local)

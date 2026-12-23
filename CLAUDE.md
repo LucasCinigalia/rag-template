@@ -78,7 +78,7 @@ pergunta:  texto → [vetorial + full-text] → RRF → reranker → LLM → res
   - [x] 1a. chore: gerar o projeto a partir do `llm-service-core` v1.0.1
   - [x] 1b. docs: memória do projeto (este arquivo)
 - [ ] 2. persistência
-  - [ ] 2a. feat(infra): Postgres + pgvector (SQLAlchemy 2.1 async, compose, CI, readiness 503)
+  - [x] 2a. feat(infra): Postgres + pgvector (SQLAlchemy 2.1 async, compose, CI, readiness 503)
   - [ ] 2b. feat(infra): migrações com Alembic
 - [ ] 3. documentos
   - [ ] 3a. feat(domain): modelos de documento e chunk + port `DocumentStore`
@@ -120,8 +120,8 @@ pergunta:  texto → [vetorial + full-text] → RRF → reranker → LLM → res
 ```bash
 make install    # uv sync + instala hooks do pre-commit
 make dev        # API com auto-reload em http://localhost:8000 (/docs)
-make up         # sobe só o Redis (docker compose)
-make stack      # build da imagem + API + Redis (docker compose)
+make up         # sobe só Postgres e Redis (docker compose)
+make stack      # build da imagem + API + Postgres + Redis (docker compose)
 make down       # derruba os containers
 make lint       # ruff check + ruff format --check
 make format     # corrige e formata
@@ -131,7 +131,7 @@ make cov        # pytest com cobertura (mínimo de 95%)
 make check      # lint + typecheck + test (o mesmo que o CI)
 ```
 
-Testes `integration` (Redis real em `REDIS_URL`, padrão `redis://localhost:6379/15`) são pulados
-quando não há Redis acessível — exceto com `REQUIRE_INTEGRATION=1` (usado no CI), em que falham.
+Testes `integration` usam serviços reais: Redis em `REDIS_URL` (padrão `redis://localhost:6379/15`) e
+Postgres em `TEST_DATABASE_URL` (padrão: o do compose). São pulados sem o serviço — exceto com `REQUIRE_INTEGRATION=1` (usado no CI), em que falham.
 
 Dependências: `uv add <pkg>` (produção) / `uv add --dev <pkg>` (desenvolvimento).

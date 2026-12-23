@@ -12,7 +12,7 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Literal, Self
 
-from pydantic import BaseModel, Field, SecretStr, model_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.domain.llm import ModelPricing, TokenPrices
@@ -168,6 +168,32 @@ class RateLimitSettings(BaseModel):
     trust_forwarded_for: bool = False
 
 
+class DatabaseSettings(BaseModel):
+    """Postgres com pgvector (variáveis com prefixo ``DATABASE__``)."""
+
+    # SecretStr porque a URL carrega a senha: não pode aparecer em logs nem em ``repr``.
+    url: SecretStr = SecretStr("postgresql+asyncpg://rag:rag@localhost:5432/rag")
+    # Conexões por PROCESSO: até pool_size + max_overflow. Multiplique pelo número de réplicas e
+    # compare com o ``max_connections`` do Postgres (100 por padrão).
+    pool_size: int = Field(default=5, ge=1, le=100)
+    max_overflow: int = Field(default=5, ge=0, le=100)
+    # Espera por uma conexão livre do pool antes de desistir.
+    pool_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
+    connect_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
+    command_timeout_seconds: float = Field(default=30.0, gt=0, le=600)
+
+    @field_validator("url")
+    @classmethod
+    def _use_the_async_driver(cls, value: SecretStr) -> SecretStr:
+        """Provedores (RDS, Neon, Heroku...) entregam ``postgres://`` ou ``postgresql://``; sem o
+        driver na URL, o SQLAlchemy procuraria o psycopg, que não usamos."""
+        scheme, separator, rest = value.get_secret_value().partition("://")
+        if not separator or scheme not in {"postgres", "postgresql", "postgresql+asyncpg"}:
+            msg = "DATABASE__URL must look like postgresql://user:password@host:5432/name"
+            raise ValueError(msg)
+        return SecretStr(f"postgresql+asyncpg://{rest}")
+
+
 class Settings(BaseSettings):
     """Configuração raiz. Cada grupo aninhado vira um prefixo: ``LLM__DEFAULT_PROVIDER``."""
 
@@ -176,6 +202,9 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         env_nested_delimiter="__",
         extra="ignore",
+        # Sem isto, o erro de validação no startup imprime os valores recebidos — inclusive
+        # senhas e chaves: o SecretStr só protege DEPOIS que a validação passa.
+        hide_input_in_errors=True,
     )
 
     app_name: str = "rag-template"
@@ -186,6 +215,7 @@ class Settings(BaseSettings):
     llm: LLMSettings = Field(default_factory=LLMSettings)
     cache: CacheSettings = Field(default_factory=CacheSettings)
     rate_limit: RateLimitSettings = Field(default_factory=RateLimitSettings)
+    database: DatabaseSettings = Field(default_factory=DatabaseSettings)
 
     @property
     def json_logs(self) -> bool:

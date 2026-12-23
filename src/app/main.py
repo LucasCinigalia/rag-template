@@ -17,8 +17,9 @@ from app.api.rate_limit import RateLimitMiddleware
 from app.api.routes import chat, chat_stream, health
 from app.core.config import Environment, Settings, get_settings
 from app.core.logging import configure_logging, get_logger
-from app.domain.ports import Cache, LLMProvider, RateLimiter
+from app.domain.ports import Cache, Database, LLMProvider, RateLimiter
 from app.infra.cache.factory import build_cache
+from app.infra.db.postgres import PostgresDatabase
 from app.infra.llm.factory import build_llm_provider
 from app.infra.ratelimit.factory import build_rate_limiter
 
@@ -41,6 +42,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await app.state.cache.aclose()
     if app.state.rate_limiter is not None:
         await app.state.rate_limiter.aclose()
+    await app.state.database.aclose()
     logger.info("app_stopped")
 
 
@@ -50,11 +52,13 @@ def create_app(
     llm_provider: LLMProvider | None = None,
     cache: Cache | None = None,
     rate_limiter: RateLimiter | None = None,
+    database: Database | None = None,
 ) -> FastAPI:
     """Monta a aplicação (composition root).
 
-    ``llm_provider``, ``cache`` e ``rate_limiter`` permitem injetar instâncias prontas — usado
-    nos testes. Sem eles, tudo vem da configuração (``LLM__*``, ``CACHE__*``, ``RATE_LIMIT__*``).
+    ``llm_provider``, ``cache``, ``rate_limiter`` e ``database`` permitem injetar instâncias
+    prontas — usado nos testes. Sem eles, tudo vem da configuração (``LLM__*``, ``CACHE__*``,
+    ``RATE_LIMIT__*``, ``DATABASE__*``).
     """
     settings = settings or get_settings()
     configure_logging(settings.log_level, json_logs=settings.json_logs, service=settings.app_name)
@@ -70,6 +74,11 @@ def create_app(
         openapi_url=None if is_production else "/openapi.json",
     )
     app.state.settings = settings
+    # Não conecta aqui: com o banco fora, a API sobe, responde 503 em /health/ready e se recupera
+    # sozinha quando ele volta (em vez de ficar reiniciando em loop).
+    app.state.database = database or PostgresDatabase.from_settings(
+        settings.database, application_name=settings.app_name
+    )
     app.state.cache = cache if cache is not None else build_cache(settings.cache)
     app.state.llm_provider = llm_provider or build_llm_provider(
         settings.llm, cache=app.state.cache, cache_settings=settings.cache
