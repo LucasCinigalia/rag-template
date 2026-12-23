@@ -18,6 +18,9 @@ respostas com citações). Nasceu do template `llm-service-core` (Projeto 0) com
   como isso aparece em entrevistas/vagas. Esperar o usuário revisar antes do próximo commit.
 - Verificar antes de escrever: inspecionar a biblioteca instalada e a documentação atual (D-018), e
   rodar o sistema de verdade, não só os testes.
+- **Branch de trabalho: `develop`** (integrado à `main` por PR). Nenhum nome de branch, mensagem de
+  commit, título ou descrição de PR deve citar a ferramenta de IA usada: se a sessão começar em um
+  branch gerado automaticamente, trocar para `develop` antes do primeiro push.
 - Mensagens de commit em inglês, no padrão Conventional Commits (`feat:`, `chore:`, `docs:`...).
 - Commits **somente no perfil do usuário**: autor e committer = usuário (git config local do repo),
   **sem** trailers `Co-Authored-By`, `Claude-Session` ou qualquer outra atribuição, e sem assinatura
