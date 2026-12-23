@@ -1,0 +1,104 @@
+[project]
+name = "rag-template"
+version = "0.1.0"
+description = "Template de RAG de produção: ingestão, busca híbrida (pgvector + full-text), reranking e respostas com citações."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "anthropic>=2.12.0",
+    "fastapi>=0.165.0",
+    "openai>=3.57.0",
+    "pydantic-settings>=2.16.3",
+    "redis>=8.2.1",
+    "structlog>=26.1.0",
+    "tenacity>=9.2.1",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "app"
+# Os `.jinja` são do template Copier (ver copier.yml), não do pacote.
+source-exclude = ["*.jinja"]
+
+[dependency-groups]
+dev = [
+    "fakeredis>=2.41.0",
+    "httpx2>=2.16.2",
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+# ---------------------------------------------------------------------------
+# Ruff — linter + formatter
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle: erros e avisos de estilo (PEP 8)
+    "F",        # pyflakes: imports/variáveis não usados, nomes indefinidos
+    "I",        # isort: ordenação de imports
+    "N",        # pep8-naming: convenções de nomes
+    "UP",       # pyupgrade: sintaxe moderna para a versão-alvo do Python
+    "B",        # flake8-bugbear: bugs prováveis e armadilhas comuns
+    "SIM",      # flake8-simplify: código que pode ser simplificado
+    "C4",       # flake8-comprehensions: comprehensions melhores
+    "RUF",      # regras próprias do Ruff
+    "ASYNC",    # armadilhas de código assíncrono (ex.: chamada bloqueante em async)
+    "S",        # flake8-bandit: problemas de segurança
+    "PT",       # flake8-pytest-style: boas práticas em testes
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Em testes, `assert` é o próprio mecanismo de verificação (S101 o proíbe em código de produção).
+"tests/**" = ["S101"]
+
+# ---------------------------------------------------------------------------
+# Mypy — checagem estática de tipos
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = ["src", "tests"]
+files = ["src", "tests", "docs/examples"]
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+pretty = true
+
+# ---------------------------------------------------------------------------
+# Pytest + cobertura
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Permite importar módulos de apoio de `tests/` (ex.: `from http_mock import Recorder`).
+pythonpath = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true
+markers = [
+    "integration: precisa de serviço externo real (ex.: Redis); pulado se indisponível",
+]
+# Testes `async def` rodam no event loop automaticamente, sem precisar de marcador.
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+# Piso de cobertura (linhas + branches): `make cov` e o CI falham abaixo disso.
+fail_under = 95
+skip_covered = true

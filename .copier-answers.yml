@@ -1,0 +1,12 @@
+# Respostas do `copier copy`, usadas pelo `copier update`. NÃO edite à mão.
+_commit: v1.0.1
+_src_path: gh:LucasCinigalia/llm-service-core
+author_name: Lucas Cinigalia
+enable_cache: false
+enable_rate_limit: false
+github_repository: LucasCinigalia/rag-template
+llm_provider: fake
+project_description: 'Template de RAG de produção: ingestão, busca híbrida (pgvector
+    + full-text), reranking e respostas com citações.'
+project_name: RAG Template
+project_slug: rag-template
